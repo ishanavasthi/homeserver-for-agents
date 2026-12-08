@@ -1,0 +1,15 @@
+# ~/.config/systemd/user/claude-rc.service — Claude Code Remote Control, looping inside its own tmux server.
+# Attach: tmux -L rc attach -t rc   (detach: Ctrl-b d)
+# Needs: ~/.local/bin/claude-rc-loop (see claude-rc-loop.example) and loginctl enable-linger <user>.
+[Unit]
+Description=Claude Code Remote Control (tmux -L rc, session "rc")
+
+[Service]
+Type=forking
+ExecStart=/usr/bin/tmux -L rc new-session -d -s rc -x 200 -y 50 -c %h/projects %h/.local/bin/claude-rc-loop
+ExecStop=/bin/sh -c "/usr/bin/tmux -L rc send-keys -t rc C-c; sleep 3; /usr/bin/tmux -L rc kill-server"
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

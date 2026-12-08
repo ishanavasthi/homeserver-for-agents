@@ -1,0 +1,69 @@
+#!/bin/bash
+# vdesk — drive the agents' virtual desktop (container "vdesk", X display :99, 1280x800).
+# Install: copy to ~/.local/bin/vdesk, chmod +x. Set VDESK_DIR if the compose file is not in ~/server-setup/vdesk.
+# Watch it: ssh -L 6080:localhost:6080 <server>  ->  http://localhost:6080
+set -euo pipefail
+C=vdesk; DISP=:99
+SHOTS=$HOME/.vdesk/shots; COMPOSE=${VDESK_DIR:-$HOME/server-setup/vdesk}/compose.yaml
+CHROME_PROFILE=$HOME/.vdesk/chrome-profile; CDP_PORT=9222
+
+# Host programs: force X11 on :99 even if the host desktop session is Wayland.
+onvdesk() { env -u WAYLAND_DISPLAY -u XAUTHORITY DISABLE_WAYLAND=1 MOZ_ENABLE_WAYLAND=0 XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb DISPLAY=$DISP setsid -f "$@" >/dev/null 2>&1 < /dev/null; }
+x() { docker exec -e DISPLAY=$DISP "$C" "$@"; }
+# Check the container, not the X socket: /tmp/.X11-unix/X99 can be stale after the container dies.
+need() { [ "$(docker inspect -f '{{.State.Running}}' $C 2>/dev/null)" = true ] || { docker start $C >/dev/null; sleep 4; }; }
+
+usage() { cat <<'U'
+vdesk — virtual desktop for agents (1280x800, display :99). Coordinates are screen pixels.
+  vdesk shot [NAME]          screenshot -> prints PNG path (open it with your image tool)
+  vdesk click X Y [BUTTON]   left|right|middle (default left)
+  vdesk dclick X Y           double-click
+  vdesk move X Y             move mouse
+  vdesk drag X1 Y1 X2 Y2     drag with left button
+  vdesk scroll up|down [N] [X Y]   scroll N clicks (default 3), optionally at X Y
+  vdesk type "TEXT"          type text
+  vdesk key COMBO...         keys, xdotool syntax: Return ctrl+l alt+F4 ctrl+shift+t
+  vdesk cursor               print mouse position
+  vdesk windows              list open windows
+  vdesk focus "TITLE"        raise/focus first window whose title matches
+  vdesk run CMD...           launch a HOST program on the desktop
+  vdesk browser [URL]        visible Google Chrome on the desktop, CDP at http://127.0.0.1:9222
+  vdesk up|down|restart|status|logs
+U
+}
+
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  shot)
+    need; name=${1:-shot-$(date +%Y%m%d-%H%M%S)}; name=${name%.png}.png
+    x scrot -o -p "/shots/$name" 2>/dev/null || x scrot -o "/shots/$name"
+    cp -f "$SHOTS/$name" "$SHOTS/latest.png"
+    find "$SHOTS" -name 'shot-*.png' -mmin +1440 -delete 2>/dev/null || true
+    echo "$SHOTS/$name" ;;
+  click)   need; x xdotool mousemove --sync "$1" "$2" click "$(case ${3:-left} in right) echo 3;; middle) echo 2;; *) echo 1;; esac)" ;;
+  dclick)  need; x xdotool mousemove --sync "$1" "$2" click --repeat 2 --delay 80 1 ;;
+  move)    need; x xdotool mousemove --sync "$1" "$2" ;;
+  drag)    need; x xdotool mousemove --sync "$1" "$2" mousedown 1 sleep 0.2 mousemove --sync "$3" "$4" sleep 0.2 mouseup 1 ;;
+  scroll)  need; dir=$1; n=${2:-3}; [ $# -ge 4 ] && x xdotool mousemove --sync "$3" "$4"
+           x xdotool click --repeat "$n" --delay 50 "$([ "$dir" = up ] && echo 4 || echo 5)" ;;
+  type)    need; x xdotool type --delay 12 -- "$*" ;;
+  key)     need; x xdotool key --delay 60 -- "$@" ;;
+  cursor)  need; x xdotool getmouselocation ;;
+  windows) need; x wmctrl -l ;;
+  focus)   need; x wmctrl -a "$1" ;;
+  run)     need; onvdesk "$@"; echo "started: $*" ;;
+  browser)
+    need; mkdir -p "$CHROME_PROFILE"
+    onvdesk google-chrome --ozone-platform=x11 --user-data-dir="$CHROME_PROFILE" \
+      --no-first-run --no-default-browser-check --password-store=basic \
+      --remote-debugging-port=$CDP_PORT --window-position=0,0 --window-size=1280,770 \
+      "${1:-about:blank}"
+    echo "Chrome on vdesk; CDP: http://127.0.0.1:$CDP_PORT" ;;
+  up)      mkdir -p "$SHOTS" "$HOME/.vdesk/home"; docker compose -f "$COMPOSE" up -d ;;
+  down)    docker compose -f "$COMPOSE" down ;;
+  restart) docker restart $C ;;
+  status)  docker ps -a --filter name=^/$C$ --format '{{.Names}}: {{.Status}}  {{.Ports}}' ;;
+  logs)    docker logs --tail 50 $C ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 1 ;;
+esac

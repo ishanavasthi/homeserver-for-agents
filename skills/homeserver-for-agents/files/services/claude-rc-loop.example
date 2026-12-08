@@ -1,0 +1,26 @@
+#!/bin/bash
+# ~/.local/bin/claude-rc-loop — runs Claude Code Remote Control in ~/projects and restarts it if it exits.
+# Started by claude-rc.service inside tmux (socket "rc"). chmod +x after copying.
+cd "$HOME/projects" || exit 1
+
+# Remote Control needs a claude.ai login. If ~/.claude points at a proxy (module 6), use a separate config dir
+# that is signed in to claude.ai, e.g.:
+# export CLAUDE_CONFIG_DIR="$HOME/.claude-rc"
+
+# systemd's PATH at boot lacks ~/.local/bin, where claude and the MCP servers live.
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+
+# Optional API keys for tools/MCPs (600, never committed).
+[ -f "$HOME/projects/.env" ] && { set -a; . "$HOME/projects/.env"; set +a; }
+
+# At boot the unit can start before Wi-Fi/DNS is up; wait up to 2 minutes.
+for _ in $(seq 60); do getent hosts api.anthropic.com >/dev/null && break; sleep 2; done
+
+# Permission mode is the owner's choice. bypassPermissions = fully unattended; only on a dedicated server.
+MODE_ARGS=()   # e.g. MODE_ARGS=(--permission-mode acceptEdits)
+
+while true; do
+  "$HOME/.local/bin/claude" remote-control --spawn same-dir "${MODE_ARGS[@]}"
+  echo "[$(date '+%F %T')] remote-control exited ($?); restarting in 10s"
+  sleep 10
+done

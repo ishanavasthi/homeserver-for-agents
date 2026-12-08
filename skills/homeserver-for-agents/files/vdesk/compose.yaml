@@ -1,0 +1,22 @@
+# vdesk — virtual desktop for agents.
+# SECURITY: VNC has NO password. It is safe only because both ports bind to 127.0.0.1.
+# Never change them to 0.0.0.0 or route them through a public tunnel.
+# Watch it from your laptop:  ssh -L 6080:localhost:6080 <server>  ->  http://localhost:6080
+services:
+  vdesk:
+    build: .
+    image: vdesk:local
+    container_name: vdesk
+    restart: unless-stopped
+    shm_size: 1gb
+    mem_limit: 4g
+    environment:
+      VDESK_GEOMETRY: 1280x800x24
+      TZ: ${TZ:-UTC}
+    ports:
+      - "127.0.0.1:6080:6080"   # noVNC (browser)
+      - "127.0.0.1:5900:5900"   # VNC (native client)
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix      # host apps can draw on the desktop with DISPLAY=:99
+      - ${HOME}/.vdesk/shots:/shots
+      - ${HOME}/.vdesk/home:/home/agent
