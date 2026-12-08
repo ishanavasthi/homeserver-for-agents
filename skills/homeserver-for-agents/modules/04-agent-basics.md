@@ -26,7 +26,9 @@ Install:
 
 Verify: pipe a fake event in and check it denies and allows:
 `echo '{"tool_name":"Bash","tool_input":{"command":"rm -rf $X/"}}' | python3 ~/.claude/hooks/rm-guard.py`
-prints a `deny` JSON, and the same with `"${X:?}"/` prints nothing.
+prints a `deny` JSON, and the guarded form
+`echo '{"tool_name":"Bash","tool_input":{"command":"rm -rf \\"${X:?}\\"/"}}' | python3 ~/.claude/hooks/rm-guard.py`
+prints nothing. (Invalid JSON also prints nothing because the hook fails open, so make sure the first check denies.)
 Undo: remove the hook entry from settings.json (or restore the backup) and delete the script.
 
 Other agents (Codex, OpenCode) have their own hook/rules systems. Put the same rule in their AGENTS.md at least.

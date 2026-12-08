@@ -56,7 +56,7 @@ Give each extra machine its **own** API key (add it to `access.api-keys` with a 
 If the laptop was running its own copy of the proxy, stop it: one hub, one set of logins.
 
 **Option A — tailnet only (simplest, recommended).** Keep Docker bound to localhost and let Tailscale serve it to
-the tailnet with HTTPS: `tailscale serve --bg --https=8317 http://127.0.0.1:8317` (check the current syntax with
+the tailnet with HTTPS (turn on MagicDNS + HTTPS certificates in the Tailscale admin console first): `tailscale serve --bg --https=8317 http://127.0.0.1:8317` (check the current syntax with
 `tailscale serve --help`). The URL is `https://<server>.<tailnet>.ts.net:8317`, reachable only from the owner's
 tailnet devices. This is **Serve**, not Funnel, so it's not public. On the laptop:
 ```json

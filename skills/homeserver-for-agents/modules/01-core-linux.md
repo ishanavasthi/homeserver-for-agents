@@ -77,10 +77,11 @@ Log every step in `~/server-setup/SETUP_LOG.md` with an **Undo:** line.
 5. **Cloud VM:** also remove the public port-22 rule from the provider's firewall/security group, but only after
    stage B works. Tailscale needs no inbound ports.
 6. Write the recovery recipe in the log and cheatsheet: *at the keyboard or provider console, run
-   `sudo ufw allow OpenSSH` and/or `sudo tailscale up`.*
+   `sudo ufw allow OpenSSH` and/or `sudo tailscale up`; if you added the `AllowUsers` line, remove it and
+   `sudo systemctl reload ssh` too, or LAN/public logins stay refused.*
 
 **Docker bypasses ufw.** Published container ports are inserted into iptables before ufw sees them. The only safe
-defence is step 7's localhost binding. Never rely on ufw for container ports.
+defence is section 10's localhost binding. Never rely on ufw for container ports.
 
 ## 6. Always on
 
@@ -182,7 +183,7 @@ Skip or soften these on a daily-use machine. Ask first.
 
 ## Undo summary (copy the relevant lines into the log)
 
-- sshd: `sudo rm /etc/ssh/sshd_config.d/00-key-only.conf && sudo systemctl reload ssh`
+- sshd: `sudo rm /etc/ssh/sshd_config.d/00-key-only.conf && sudo systemctl reload ssh` (also removes `AllowUsers` if it lives there)
 - ufw: `sudo ufw allow OpenSSH` (re-open), `sudo ufw disable` (everything)
 - Tailscale: `sudo tailscale down && sudo tailscale logout`, then purge the package
 - sleep: `sudo systemctl unmask <targets>`, then remove the logind drop-in and reload logind

@@ -144,7 +144,8 @@ dedicated server that means auto-login.
 
 ## Undo summary
 
-- `sudo rm /etc/ssh/sshd_config.d/100-key-only.conf`; turn off Remote Login in Sharing.
+- `sudo rm /etc/ssh/sshd_config.d/100-key-only.conf` (this also removes the `AllowUsers` tailnet lock; delete only that line
+  to re-allow LAN logins); turn off Remote Login in Sharing.
 - `sudo pmset -a disablesleep 0`, `sudo pmset restoredefaults` (resets all power settings; ask first).
 - `sudo socketfilterfw --setstealthmode off` / `--setglobalstate off`.
 - Tailscale: `sudo tailscale down`, `sudo brew services stop tailscale`, `brew uninstall tailscale`.

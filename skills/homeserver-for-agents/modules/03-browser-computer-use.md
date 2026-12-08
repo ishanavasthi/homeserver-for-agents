@@ -47,7 +47,9 @@ Undo: `claude mcp remove -s user playwright && npm rm -g @playwright/mcp`.
 Files: `files/vdesk/` (Dockerfile, compose.yaml, entrypoint.sh, the `vdesk` CLI).
 
 1. Copy `files/vdesk/` to `~/server-setup/vdesk/`, and copy the `vdesk` script to `~/.local/bin/vdesk`
-   (`chmod +x`). Set `TZ` in the environment or edit compose.yaml.
+   (`chmod +x`). Set `TZ` in the environment or edit compose.yaml. The image's `agent` user is uid/gid 1000;
+   if `id -u` / `id -g` differ for the owner, change both numbers in the Dockerfile, or the bind-mounted
+   `~/.vdesk/home` and `shots` aren't writable and XFCE / `vdesk shot` fail.
 2. `vdesk up` builds and starts it. Container `vdesk`, display `:99`, 1280×800, `restart: unless-stopped`,
    4 GB memory cap. Data in `~/.vdesk/{home,shots,chrome-profile}`.
 3. **Security:** VNC and noVNC have **no password**. That's acceptable only because compose binds both ports to

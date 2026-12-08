@@ -40,3 +40,4 @@ Remote Control: Claude app → Code → <environment name>
 ## If locked out (at the keyboard or the cloud console)
     sudo ufw allow OpenSSH        # re-open SSH on the LAN/public IP
     sudo tailscale up             # re-join the tailnet
+    # if sshd has an AllowUsers <user>@100.64.0.0/10 line: remove it, then sudo systemctl reload ssh
